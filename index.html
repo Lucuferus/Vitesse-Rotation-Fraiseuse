@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="theme-color" content="#1976d2">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <header>Vitesse de rotation fraiseuse</header>
@@ -112,6 +112,10 @@
       <input type="text" autocomplete="off" id="avances" placeholder="Ex: 20 40 80 160">
       <div class="aide">Séparées par un espace. Laissez vide si vous avancez à la main ou avec un variateur.</div>
 
+      <label for="manivelle">Un tour de manivelle déplace la table de (mm) :</label>
+      <input type="text" inputmode="decimal" autocomplete="off" id="manivelle" placeholder="Ex: 5">
+      <div class="aide">Pour l'avance à la main. Laissez vide si vous ne le savez pas.</div>
+
       <button class="btn-secondaire" onclick="enregistrerMachine()">Enregistrer</button>
       <button class="btn-danger" onclick="supprimerMachine()">Supprimer cette fraiseuse</button>
       <div class="result-card" id="etatMachine"></div>
@@ -135,6 +139,6 @@
     <div class="overlay" id="overlayInfo"></div>
   </div>
 
-  <script src="js/script.js?v=2"></script>
+  <script src="js/script.js?v=3"></script>
 </body>
 </html>

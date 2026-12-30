@@ -347,3 +347,13 @@ input:disabled {
 .result-card .titre-avance + .big {
   margin-bottom: 8px;
 }
+
+/* Plein écran : le bandeau du bas ne recouvre jamais les grands chiffres */
+.fullscreen-result .large {
+  margin: auto 0;
+}
+.fullscreen-result .overlay {
+  position: static;
+  flex-shrink: 0;
+  font-size: 18px;
+}

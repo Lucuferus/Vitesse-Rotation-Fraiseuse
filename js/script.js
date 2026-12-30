@@ -54,7 +54,7 @@ const ecrireHistorique = data => localStorage.setItem(CLE_HISTORIQUE, JSON.strin
 const lireMachines = () => JSON.parse(localStorage.getItem(CLE_MACHINES)) || {actif:null, machines:[]};
 const ecrireMachines = data => localStorage.setItem(CLE_MACHINES, JSON.stringify(data));
 const trouverMachine = id => lireMachines().machines.find(m=>m.id===id);
-const MACHINE_VIDE = {type:'courroie', harnais:false, moteurs:1, positions:[], valeurs:{}, maxi:null, avances:[]};
+const MACHINE_VIDE = {type:'courroie', harnais:false, moteurs:1, positions:[], valeurs:{}, maxi:null, avances:[], manivelle:null};
 // La fraiseuse choisie sur la page principale
 const lireMachine = () => trouverMachine(lireMachines().actif) || MACHINE_VIDE;
 // Un nom tapé par l'utilisateur ne doit jamais être lu comme du HTML
@@ -100,6 +100,14 @@ function choisirVitesse(calcul,machine){
 
 // Avance à la main : un repère facile à compter
 const texteMain = vf => vf>=30 ? `${fr(Math.round(vf/6)/10)} mm par seconde` : `1 mm en ${Math.round(60/vf)} secondes`;
+
+// Le même repère en tours de manivelle, mm = déplacement pour un tour
+function texteManivelle(vf,mm){
+  const tours=vf/60/mm, secondes=1/tours;
+  const rythme=tours>=1 ? '' : ` <span class="insecable">(1 tour en ${fr(secondes>=10 ? Math.round(secondes) : Math.round(secondes*10)/10)} s)</span>`;
+  const nombre=tours>=0.01 ? fr(Math.round(tours*100)/100) : 'moins de 0,01';
+  return `${nombre} tour${tours>=2 ? 's' : ''} par seconde${rythme}`;
+}
 
 // Pareil pour l'avance de la table
 function choisirAvance(calcul,machine){
@@ -178,7 +186,10 @@ function calculer(){
   lignes.push(`<strong>Vc :</strong> ${fr(vc)} m/min${avecAvance ? ` · <strong>fz :</strong> ${fr(fz)} mm` : ''}`);
   lignes.push(`<strong>Vitesse calculée :</strong> ${fr(arrondi(calcul))} tr/min`);
   if(avecAvance) lignes.push(`<strong>Avance calculée :</strong> ${fr(arrondi(calculAvance))} mm/min`);
-  if(avecAvance&&!machine.avances.length) lignes.push(`<strong>À la main :</strong> environ ${texteMain(calculAvance)}`);
+  if(avecAvance&&(!machine.avances.length||avance.alerte)){
+    lignes.push(`<strong>À la main :</strong> environ ${texteMain(calculAvance)}`);
+    if(machine.manivelle) lignes.push(`<strong>Manivelle :</strong> ${texteManivelle(calculAvance,machine.manivelle)}`);
+  }
   const details=lignes.join('<br>');
   const alertes=[choix.alerte, avance&&avance.alerte].filter(Boolean).map(a=>`<div class="alerte">${a}</div>`).join('');
   const conseil=trou||avecAvance ? '' : '<div class="aide">Entrez le nombre de dents pour avoir aussi l\'avance de la table.</div>';
@@ -237,7 +248,7 @@ function modifierMachine(id){
   afficherMachine();
 }
 
-// Réglages d'une fraiseuse : {id, nom, type, harnais, moteurs, positions, valeurs:{'0|1|A':200}, maxi, avances:[20,40]}
+// Réglages d'une fraiseuse : {id, nom, type, harnais, moteurs, positions, valeurs:{'0|1|A':200}, maxi, avances:[20,40], manivelle:mm par tour}
 // Clé d'une case : gamme lente (0 ou 1) | vitesse du moteur | position de la boîte
 const cleCase = (h,m,p) => `${h}|${m}|${p}`;
 
@@ -332,7 +343,9 @@ function enregistrerMachine(){
   t.valeurs={};
   // Avances séparées par un espace ; la virgule reste une décimale
   t.avances=[...new Set(el('avances').value.split(/[\s;\/]+/).filter(Boolean).map(lireNombre))].sort((a,b)=>a-b);
-  let faux=texteMaxi!=='' && isNaN(t.maxi) || t.avances.some(isNaN);
+  const texteManiv=el('manivelle').value.trim();
+  t.manivelle=texteManiv ? lireNombre(texteManiv) : null;
+  let faux=Number.isNaN(t.manivelle) || texteMaxi!=='' && isNaN(t.maxi) || t.avances.some(isNaN);
   combinaisons(t).forEach(c=>{
     const texte=(valeursSaisies[c.cle]||'').trim();
     if(!texte) return;
@@ -341,7 +354,7 @@ function enregistrerMachine(){
     t.valeurs[c.cle]=n;
   });
   if(faux){
-    alert('Entrez seulement des nombres dans les vitesses et les avances, séparés par un espace.');
+    alert('Entrez seulement des nombres dans les vitesses, les avances et la manivelle, séparés par un espace.');
     return;
   }
   const liste=Object.values(t.valeurs);
@@ -396,6 +409,7 @@ function afficherMachine(){
   el('moteurs').value=String(t.moteurs);
   el('positions').value=t.positions.join(' ');
   el('maxi').value=t.maxi ? fr(t.maxi) : '';
+  el('manivelle').value=t.manivelle ? fr(t.manivelle) : '';
   el('avances').value=t.avances.map(fr).join(' ');
   valeursSaisies={};
   Object.entries(t.valeurs).forEach(([cle,n])=>valeursSaisies[cle]=fr(n));
@@ -404,6 +418,7 @@ function afficherMachine(){
   if(reglages.length) lignes.push(`<strong>${reglages.length} vitesse(s) :</strong> ${reglages.map(r=>r.n).sort((a,b)=>a-b).map(fr).join(' · ')}`);
   if(t.maxi) lignes.push(`<strong>Maxi :</strong> ${fr(t.maxi)} tr/min`);
   if(t.avances.length) lignes.push(`<strong>Avances :</strong> ${t.avances.map(fr).join(' · ')} mm/min`);
+  if(t.manivelle) lignes.push(`<strong>Manivelle :</strong> ${fr(t.manivelle)} mm par tour`);
   el('etatMachine').innerHTML=lignes.length ? 'Enregistré<br>'+lignes.join('<br>') : edition===null ? 'Nouvelle fraiseuse : remplissez les cases puis touchez Enregistrer.' : 'Aucune vitesse enregistrée : l\'appli affiche la vitesse calculée.';
 }
 
@@ -485,7 +500,7 @@ function fzTape(){
 ['matiere','outil'].forEach(id=>el(id).onchange=remplirValeurs);
 ['typeVitesses','aHarnais','moteurs'].forEach(id=>el(id).onchange=changerForme);
 el('positions').oninput=changerForme;
-['maxi','nomMachine','avances'].forEach(id=>el(id).oninput=signalerModif);
+['maxi','nomMachine','avances','manivelle'].forEach(id=>el(id).oninput=signalerModif);
 el('choixMachine').onchange=()=>activerMachine(Number(el('choixMachine').value));
 el('machineEditee').onchange=()=>{ const v=el('machineEditee').value; modifierMachine(v==='nouveau' ? null : Number(v)); };
 el('diametre').addEventListener('input',remplirFz);
