@@ -41,15 +41,25 @@ const percage = {
 
 const nomsOutils = {ars:'Fraise acier rapide (HSS)', carbure:'Fraise carbure', plaquettes:'Fraise à plaquettes carbure'};
 const nomsForets = {ars:'Foret acier rapide (HSS)', carbure:'Foret carbure'};
+// Types d'outils à enregistrer : le travail et l'outil de la page Calcul
+const typesOutils = {
+  'fraisage|ars':nomsOutils.ars, 'fraisage|carbure':nomsOutils.carbure, 'fraisage|plaquettes':nomsOutils.plaquettes,
+  'percage|ars':nomsForets.ars, 'percage|carbure':nomsForets.carbure,
+};
+const nomsCourts = {ars:'HSS', carbure:'carbure', plaquettes:'plaquettes'};
 let travail = 'fraisage';
 let fzModifie = false; // vrai quand l'utilisateur a tapé sa propre avance par dent
 
 // --- Outils ---
 const el = id => document.getElementById(id);
 const CLE_HISTORIQUE = NOM_APPLI+'-historique';
+const CLE_OUTILS = NOM_APPLI+'-outils';
 const CLE_MACHINES = NOM_APPLI+'-machines';
 const lireHistorique = () => JSON.parse(localStorage.getItem(CLE_HISTORIQUE)) || [];
 const ecrireHistorique = data => localStorage.setItem(CLE_HISTORIQUE, JSON.stringify(data));
+// Mes outils : [{id, travail, outil, d, z, nom}], z=null pour un foret
+const lireOutils = () => JSON.parse(localStorage.getItem(CLE_OUTILS)) || [];
+const ecrireOutils = data => localStorage.setItem(CLE_OUTILS, JSON.stringify(data));
 // Toutes les fraiseuses enregistrées : {actif:id de la fraiseuse choisie, machines:[{id, nom, ...réglages}]}
 const lireMachines = () => JSON.parse(localStorage.getItem(CLE_MACHINES)) || {actif:null, machines:[]};
 const ecrireMachines = data => localStorage.setItem(CLE_MACHINES, JSON.stringify(data));
@@ -138,6 +148,7 @@ function choisirTravail(t){
   el('btnPercage').classList.toggle('actif',trou);
   el('zoneDents').style.display=el('zoneFz').style.display=trou ? 'none' : 'block';
   el('labelDiametre').textContent=trou ? 'Diamètre du foret (mm) :' : 'Diamètre de la fraise (mm) :';
+  afficherChoixOutil();
   remplirValeurs();
 }
 
@@ -146,6 +157,7 @@ function remplirValeurs(){
   el('vc').value=fr((travail==='percage' ? percage : matieres)[el('matiere').value][el('outil').value]);
   fzModifie=false;
   remplirFz();
+  suivreOutil();
   effacerResultat();
 }
 
@@ -190,8 +202,10 @@ function calculer(){
     lignes.push(`<strong>À la main :</strong> environ ${texteMain(calculAvance)}`);
     if(machine.manivelle) lignes.push(`<strong>Manivelle :</strong> ${texteManivelle(calculAvance,machine.manivelle)}`);
   }
-  const details=lignes.join('<br>');
   const alertes=[choix.alerte, avance&&avance.alerte].filter(Boolean).map(a=>`<div class="alerte">${a}</div>`).join('');
+  const mien=lireOutils().find(o=>String(o.id)===el('choixOutil').value);
+  if(mien&&mien.nom) lignes.splice(machine.nom ? 1 : 0,0,`<strong>Outil :</strong> ${proteger(mien.nom)}`);
+  const details=lignes.join('<br>');
   const conseil=trou||avecAvance ? '' : '<div class="aide">Entrez le nombre de dents pour avoir aussi l\'avance de la table.</div>';
   const reglage=choix.texte ? `<div class="reglage">${choix.texte}</div>` : '';
   const rotation=`${fr(choix.n)} tr/min`, table=avecAvance ? `${fr(avance.n)} mm/min` : '';
@@ -218,6 +232,101 @@ function resetForm(){
   el('matiere').selectedIndex=0;
   el('outil').selectedIndex=0;
   choisirTravail('fraisage');
+}
+
+// --- Mes outils, page principale ---
+const texteOutil = o => [`Ø ${fr(o.d)}`, o.z ? `${o.z} dent${o.z>1 ? 's' : ''}` : '', nomsCourts[o.outil], o.nom].filter(Boolean).join(' · ');
+const outilsTries = t => lireOutils().filter(o=>o.travail===t).sort((a,b)=>a.d-b.d||a.z-b.z);
+
+function afficherChoixOutil(){
+  const liste=outilsTries(travail), choix=el('choixOutil');
+  el('zoneMesOutils').style.display=liste.length ? 'block' : 'none';
+  el('labelMesOutils').textContent=travail==='percage' ? 'Mes forets :' : 'Mes fraises :';
+  choix.innerHTML='';
+  choix.add(new Option('Autre, à saisir',''));
+  liste.forEach(o=>choix.add(new Option(texteOutil(o),o.id)));
+  suivreOutil();
+}
+
+// Garde la liste d'accord avec les cases : outil reconnu, ou « Autre »
+function suivreOutil(){
+  const d=lireNombre(el('diametre').value), z=lireNombre(el('dents').value);
+  const pareils=outilsTries(travail).filter(o=>o.d===d&&o.outil===el('outil').value&&(travail==='percage'||o.z===z));
+  if(!pareils.some(o=>String(o.id)===el('choixOutil').value)) el('choixOutil').value=pareils.length ? pareils[0].id : '';
+}
+
+function choisirOutil(){
+  const o=lireOutils().find(x=>String(x.id)===el('choixOutil').value);
+  el('diametre').value=o ? fr(o.d) : '';
+  el('dents').value=o&&o.z ? o.z : '';
+  if(o) el('outil').value=o.outil;
+  remplirValeurs();
+}
+
+// --- Mes outils, onglet ---
+let outilEdite=null; // id de l'outil à modifier, null = nouvel outil
+
+function modifierOutil(id){
+  const o=lireOutils().find(x=>x.id===id);
+  outilEdite=o ? id : null;
+  if(o) el('typeOutil').value=`${o.travail}|${o.outil}`; // sinon on garde le type, pour enchaîner les ajouts
+  el('dOutil').value=o ? fr(o.d) : '';
+  el('zOutil').value=o&&o.z ? o.z : '';
+  el('nomOutil').value=o ? o.nom : '';
+  el('btnOutil').textContent=o ? 'Enregistrer' : 'Ajouter';
+  el('btnAnnulerOutil').style.display=o ? 'block' : 'none';
+  changerTypeOutil();
+}
+
+function changerTypeOutil(){
+  el('zoneDentsOutil').style.display=el('typeOutil').value.startsWith('percage') ? 'none' : 'block';
+}
+
+function enregistrerOutil(){
+  const [t,outil]=el('typeOutil').value.split('|');
+  const d=lireNombre(el('dOutil').value), z=t==='percage' ? null : lireNombre(el('zOutil').value);
+  const nom=el('nomOutil').value.trim();
+  const data=lireOutils();
+  const erreur=isNaN(d) ? 'Entrez un diamètre valide.'
+    : z!==null&&!Number.isInteger(z) ? 'Entrez un nombre de dents entier, par exemple 4.'
+    : data.some(o=>o.id!==outilEdite&&o.travail===t&&o.outil===outil&&o.d===d&&o.z===z&&o.nom===nom) ? 'Cet outil est déjà enregistré. Donnez-lui un autre nom pour les distinguer.' : '';
+  if(erreur){
+    alert(erreur);
+    return;
+  }
+  const o={id:outilEdite===null ? Math.max(0,...data.map(x=>x.id))+1 : outilEdite, travail:t, outil, d, z, nom};
+  ecrireOutils(outilEdite===null ? [...data,o] : data.map(x=>x.id===o.id ? o : x));
+  modifierOutil(null);
+  outilsChanges();
+}
+
+function outilsChanges(){
+  afficherOutils();
+  afficherChoixOutil();
+  effacerResultat();
+}
+
+function afficherOutils(){
+  const zone=el('listeOutils'), liste=[...outilsTries('fraisage'),...outilsTries('percage')];
+  zone.textContent=liste.length ? '' : 'Aucun outil enregistré.';
+  liste.forEach(o=>{
+    const ligne=document.createElement('div');
+    const texte=document.createElement('span');
+    texte.className='entry-text';
+    texte.textContent=(o.travail==='percage' ? 'Foret ' : 'Fraise ')+texteOutil(o);
+    texte.onclick=()=>{ modifierOutil(o.id); window.scrollTo(0,0); };
+    const suppr=document.createElement('span');
+    suppr.className='delete-btn';
+    suppr.textContent='❌';
+    suppr.onclick=()=>{
+      if(!confirm(`Supprimer « ${texte.textContent} » ?`)) return;
+      ecrireOutils(lireOutils().filter(x=>x.id!==o.id));
+      if(outilEdite===o.id) modifierOutil(null);
+      outilsChanges();
+    };
+    ligne.append(texte,suppr);
+    zone.appendChild(ligne);
+  });
 }
 
 // --- Choix de la fraiseuse, page principale ---
@@ -497,6 +606,9 @@ function fzTape(){
   fzModifie=el('fz').value.trim()!=='';
   el('aideFz').textContent=fzModifie ? 'Votre valeur. Videz la case puis changez le diamètre pour revenir à celle de départ.' : '';
 }
+Object.entries(typesOutils).forEach(([cle,nom])=>el('typeOutil').add(new Option(nom,cle)));
+el('typeOutil').onchange=changerTypeOutil;
+el('choixOutil').onchange=choisirOutil;
 ['matiere','outil'].forEach(id=>el(id).onchange=remplirValeurs);
 ['typeVitesses','aHarnais','moteurs'].forEach(id=>el(id).onchange=changerForme);
 el('positions').oninput=changerForme;
@@ -505,8 +617,11 @@ el('choixMachine').onchange=()=>activerMachine(Number(el('choixMachine').value))
 el('machineEditee').onchange=()=>{ const v=el('machineEditee').value; modifierMachine(v==='nouveau' ? null : Number(v)); };
 el('diametre').addEventListener('input',remplirFz);
 el('fz').addEventListener('input',fzTape);
+['diametre','dents'].forEach(id=>el(id).addEventListener('input',suivreOutil));
 ['diametre','dents','vc','fz'].forEach(id=>el(id).addEventListener('input',effacerResultat));
 choisirTravail('fraisage');
+modifierOutil(null);
+afficherOutils();
 edition=lireMachines().actif;
 afficherMachine();
 afficherChoixMachine();

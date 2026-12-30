@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vitesse-rotation-fraiseuse-cache-v3';
+const CACHE_NAME = 'vitesse-rotation-fraiseuse-cache-v4';
 const urlsToCache = [
   './',
   './index.html',

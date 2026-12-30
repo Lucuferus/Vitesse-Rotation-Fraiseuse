@@ -357,3 +357,19 @@ input:disabled {
   flex-shrink: 0;
   font-size: 18px;
 }
+
+/* Quatre onglets côte à côte */
+.tablink {
+  font-size: min(18px, 4vw);
+}
+
+/* Liste de mes outils, entière et plus lisible que l'historique */
+.liste-outils {
+  max-height: none;
+}
+.liste-outils div {
+  font-size: 17px;
+}
+.history.liste-outils span.entry-text {
+  white-space: normal;
+}

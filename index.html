@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="theme-color" content="#1976d2">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header>Vitesse de rotation fraiseuse</header>
@@ -18,6 +18,7 @@
     <div class="tabs">
       <button class="tablink active" onclick="ouvrirOnglet(event,'calcul')">Calcul</button>
       <button class="tablink" onclick="ouvrirOnglet(event,'machine')">Machines</button>
+      <button class="tablink" onclick="ouvrirOnglet(event,'outils')">Outils</button>
       <button class="tablink" onclick="ouvrirOnglet(event,'liste')">Vc et fz</button>
     </div>
 
@@ -31,6 +32,11 @@
       <div class="choix">
         <button id="btnFraisage" class="actif" onclick="choisirTravail('fraisage')">Fraisage</button>
         <button id="btnPercage" onclick="choisirTravail('percage')">Perçage</button>
+      </div>
+
+      <div id="zoneMesOutils">
+        <label for="choixOutil" id="labelMesOutils">Mes fraises :</label>
+        <select id="choixOutil"></select>
       </div>
 
       <label for="diametre" id="labelDiametre">Diamètre de la fraise (mm) :</label>
@@ -121,6 +127,31 @@
       <div class="result-card" id="etatMachine"></div>
     </div>
 
+    <div id="outils" class="tabcontent">
+      <div class="aide">Enregistrez les fraises et les forets que vous utilisez souvent. Vous les choisirez ensuite dans l'onglet Calcul. Tout reste enregistré sur cet appareil.</div>
+
+      <label for="typeOutil">Type d'outil :</label>
+      <select id="typeOutil"></select>
+
+      <label for="dOutil">Diamètre (mm) :</label>
+      <input type="text" inputmode="decimal" autocomplete="off" id="dOutil" placeholder="Ex: 10">
+
+      <div id="zoneDentsOutil">
+        <label for="zOutil">Nombre de dents ou de plaquettes :</label>
+        <input type="text" inputmode="numeric" autocomplete="off" id="zOutil" placeholder="Ex: 4">
+      </div>
+
+      <label for="nomOutil">Nom (facultatif) :</label>
+      <input type="text" autocomplete="off" maxlength="30" id="nomOutil" placeholder="Ex: Ébauche, longue">
+
+      <button class="btn-secondaire" id="btnOutil" onclick="enregistrerOutil()">Ajouter</button>
+      <button class="btn-danger" id="btnAnnulerOutil" onclick="modifierOutil(null)">Annuler</button>
+
+      <h3>Mes outils :</h3>
+      <div class="aide">Touchez un outil pour le modifier.</div>
+      <div class="history liste-outils" id="listeOutils"></div>
+    </div>
+
     <div id="liste" class="tabcontent">
       <div class="aide">Valeurs de départ prudentes. Le catalogue de votre outil reste la référence. Réduisez pour une fraise longue, une rainure profonde ou une pièce peu rigide.</div>
       <h3>Vc, fraisage (m/min) :</h3>
@@ -139,6 +170,6 @@
     <div class="overlay" id="overlayInfo"></div>
   </div>
 
-  <script src="js/script.js?v=3"></script>
+  <script src="js/script.js?v=4"></script>
 </body>
 </html>
