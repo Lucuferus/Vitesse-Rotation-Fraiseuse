@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vitesse de rotation fraiseuse</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#1976d2">
+  <link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+  <header>Vitesse de rotation fraiseuse</header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tablink active" onclick="ouvrirOnglet(event,'calcul')">Calcul</button>
+      <button class="tablink" onclick="ouvrirOnglet(event,'machine')">Machines</button>
+      <button class="tablink" onclick="ouvrirOnglet(event,'liste')">Vc et fz</button>
+    </div>
+
+    <div id="calcul" class="tabcontent" style="display:block;">
+      <div id="zoneMachine">
+        <label for="choixMachine">Fraiseuse :</label>
+        <select id="choixMachine"></select>
+      </div>
+
+      <label>Travail :</label>
+      <div class="choix">
+        <button id="btnFraisage" class="actif" onclick="choisirTravail('fraisage')">Fraisage</button>
+        <button id="btnPercage" onclick="choisirTravail('percage')">Perçage</button>
+      </div>
+
+      <label for="diametre" id="labelDiametre">Diamètre de la fraise (mm) :</label>
+      <input type="text" inputmode="decimal" autocomplete="off" id="diametre" placeholder="Ex: 10">
+
+      <div id="zoneDents">
+        <label for="dents">Nombre de dents :</label>
+        <input type="text" inputmode="numeric" autocomplete="off" id="dents" placeholder="Ex: 4">
+        <div class="aide">Ou nombre de plaquettes. Sert à calculer l'avance de la table. Laissez vide si vous voulez seulement la rotation.</div>
+      </div>
+
+      <label for="matiere">Matière :</label>
+      <select id="matiere"></select>
+
+      <label for="outil">Outil :</label>
+      <select id="outil"></select>
+
+      <label for="vc">Vitesse de coupe Vc (m/min) :</label>
+      <input type="text" inputmode="decimal" autocomplete="off" id="vc">
+      <div class="aide">Valeur de départ, modifiable.</div>
+
+      <div id="zoneFz">
+        <label for="fz">Avance par dent fz (mm) :</label>
+        <input type="text" inputmode="decimal" autocomplete="off" id="fz">
+        <div class="aide" id="aideFz"></div>
+      </div>
+
+      <button class="btn-principal" onclick="calculer()">Calculer</button>
+      <button class="btn-danger" onclick="resetForm()">Réinitialiser</button>
+      <button class="btn-danger" onclick="supprimerHistorique()">Supprimer historique</button>
+
+      <div class="result-card" id="result" onclick="ouvrirResult()"></div>
+
+      <h3>Historique :</h3>
+      <div class="history" id="history"></div>
+    </div>
+
+    <div id="machine" class="tabcontent">
+      <div class="aide">Entrez une seule fois les vitesses écrites sur la plaque de votre fraiseuse. L'appli vous dira ensuite quoi régler. Tout reste enregistré sur cet appareil.</div>
+
+      <label for="machineEditee">Fraiseuse à régler :</label>
+      <select id="machineEditee"></select>
+
+      <label for="nomMachine">Nom de la fraiseuse :</label>
+      <input type="text" autocomplete="off" maxlength="30" id="nomMachine" placeholder="Ex: Grande fraiseuse">
+
+      <label for="typeVitesses">Changement de vitesse :</label>
+      <select id="typeVitesses">
+        <option value="courroie">Poulies étagées et courroie</option>
+        <option value="boite">Boîte à leviers</option>
+      </select>
+
+      <label for="aHarnais">Gamme lente en plus :</label>
+      <select id="aHarnais">
+        <option value="non">Non</option>
+        <option value="oui">Oui</option>
+      </select>
+
+      <div class="aide">Oui si la machine a un harnais ou une poulie relais pour les petites vitesses.</div>
+
+      <label for="moteurs">Vitesses du moteur :</label>
+      <select id="moteurs">
+        <option value="1">1 vitesse</option>
+        <option value="2">2 vitesses</option>
+      </select>
+
+      <label for="positions" id="labelPositions">Positions de la courroie :</label>
+      <input type="text" autocomplete="off" id="positions" placeholder="Ex: 1 2 3 ou A B C">
+      <div class="aide">Séparées par un espace. Laissez vide s'il n'y en a pas.</div>
+
+      <div id="tableau"></div>
+      <div class="aide">Laissez vide une combinaison qui n'existe pas.</div>
+
+      <label for="maxi">Vitesse maxi (tr/min) :</label>
+      <input type="text" inputmode="decimal" autocomplete="off" id="maxi" placeholder="Ex: 2000">
+      <div class="aide">Pour une fraiseuse à variateur, ou pour ne pas dépasser la limite de la broche.</div>
+
+      <label for="avances">Avances de la table (mm/min) :</label>
+      <input type="text" autocomplete="off" id="avances" placeholder="Ex: 20 40 80 160">
+      <div class="aide">Séparées par un espace. Laissez vide si vous avancez à la main ou avec un variateur.</div>
+
+      <button class="btn-secondaire" onclick="enregistrerMachine()">Enregistrer</button>
+      <button class="btn-danger" onclick="supprimerMachine()">Supprimer cette fraiseuse</button>
+      <div class="result-card" id="etatMachine"></div>
+    </div>
+
+    <div id="liste" class="tabcontent">
+      <div class="aide">Valeurs de départ prudentes. Le catalogue de votre outil reste la référence. Réduisez pour une fraise longue, une rainure profonde ou une pièce peu rigide.</div>
+      <h3>Vc, fraisage (m/min) :</h3>
+      <ul id="listeVc" class="liste-cartes"></ul>
+      <h3>fz, avance par dent (mm) :</h3>
+      <div class="aide">HSS et carbure : exemple pour une fraise de 10 mm, car l'avance par dent augmente avec le diamètre. Plaquettes : la même à tous les diamètres.</div>
+      <ul id="listeFz" class="liste-cartes"></ul>
+      <h3>Vc, perçage (m/min) :</h3>
+      <ul id="listePercage" class="liste-cartes"></ul>
+    </div>
+  </div>
+
+  <div id="fullscreenResult" class="fullscreen-result">
+    <button class="close-btn" onclick="fermerResult()">×</button>
+    <div id="grandResultat" class="large"></div>
+    <div class="overlay" id="overlayInfo"></div>
+  </div>
+
+  <script src="js/script.js?v=2"></script>
+</body>
+</html>
